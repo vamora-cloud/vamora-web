@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://ursniicqtohkwnmqegdf.supabase.co; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Join the café · Vamora</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f1e9;color:#243e35;margin:0;font:16px/1.5 system-ui}main{max-width:460px;margin:5vh auto;padding:28px;background:white;border-radius:24px;box-shadow:0 8px 32px #243e3510}small{letter-spacing:.16em;color:#865433;font-weight:bold}h1{line-height:1.12;overflow-wrap:anywhere}label{display:block;margin:18px 0;font-weight:600}input,button{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #adbdb6;margin-top:6px}input[type=checkbox]{width:20px;height:20px;accent-color:#235441;vertical-align:middle}button{color:white;background:#235441;font-weight:bold}button:disabled{opacity:.6}p{font-size:14px}#status{font-size:17px}@media(max-width:500px){main{margin:12px;padding:22px}}
+</style></head><body><main><small>BREWDESK · VAMORA</small>
+<h1 id="title">Join the café</h1><p role="status" id="status">Checking your invitation…</p>
+<form hidden><label>Your name<input name="name" required maxlength="70" autocomplete="name"></label>
+<label>Mobile number<input type="tel" autocomplete="tel" name="phone" required placeholder="10 digits or include country code"></label>
+<label>Birthday (optional)<input type="date" name="birthday"></label>
+<label><input type="checkbox" name="consent"> Send me café offers on WhatsApp. I can reply STOP anytime.</label>
+<p>The café will store your details on its PC for membership. Vamora temporarily queues your submission for up to about seven days for delivery. Contact the café to change or remove your data.</p>
+<button>Join now</button></form></main>
+<script type="module">
+const form=document.querySelector('form'),status=document.querySelector('#status'),button=form.querySelector('button'),r=location.hash.slice(1)
+form.elements.birthday.max=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+async function call(b){
+ if(!/^[a-f0-9-]{36}$/.test(r))throw Error()
+ const res=await fetch('https://ursniicqtohkwnmqegdf.supabase.co/rest/v1/rpc/bd_join',{method:'POST',headers:{apikey:'sb_publishable_72pd5Ryyoi4twi3tufc0ng_gPiRzN-x','Content-Type':'application/json'},body:JSON.stringify({r,b}),signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+try{
+ const {label}=await call()
+ document.querySelector('#title').textContent=label
+ status.textContent='Join our café community'
+ form.hidden=false
+}catch{status.textContent='Unable to open this invitation. Check your internet connection or ask the café for a current QR code.'}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const data=Object.fromEntries(new FormData(form))
+ data.consent=form.elements.consent.checked
+ data.name=data.name.trim()
+ data.phone=data.phone.replace(/[ +().-]/g,'')
+ if(!data.name||!/^\d{10,15}$/.test(data.phone)){status.textContent='Enter your name and a valid 10–15 digit mobile number.';return}
+ button.disabled=true
+ try{
+ if(await call(data)!==true)throw Error()
+ form.reset();form.hidden=true;status.textContent='Thank you! Your registration is queued for the café.'
+ }catch{status.textContent='Could not confirm registration. Check your details and connection, then try again.';button.disabled=false}
+ status.scrollIntoView()
+}
+</script></body></html>
