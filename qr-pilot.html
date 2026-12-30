@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://ctuwtbngutxebfgicemo.supabase.co; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Test cafe signup | Brewdesk by Vamora</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183c32;background:#f3efe6;font:17px/1.55 system-ui;display:grid;min-height:100svh;place-items:center;padding:16px}
+main{background:#fffdfa;max-width:440px;padding:clamp(22px,6vw,38px);border:1px solid #dedbce;border-radius:24px;box-shadow:0 14px 46px #183c3210}
+small{font-weight:700;color:#7a4828;letter-spacing:.12em;font-size:12px}
+h1{font:normal 38px/1.1 Georgia;margin:24px 0 12px}
+label{display:flex;gap:12px;background:#eff3eb;padding:16px;border-radius:14px;font-size:16px}
+input{width:22px;height:22px;flex:none;accent-color:#164837;margin:2px 0}
+button{width:100%;padding:16px;border:0;border-radius:12px;font:bold 16px system-ui;color:white;background:#164837;margin-top:22px}
+button:disabled{opacity:.55}footer{font-size:14px;border-top:1px solid #e7e1d8;padding-top:18px;margin-top:24px}
+</style></head><body><main>
+<small>BREWDESK &nbsp; / &nbsp; OWNER TEST</small>
+<h1>Join the test caf&eacute;</h1>
+<p>Register a sample guest at the Main branch. No personal details are needed.</p>
+<form hidden>
+<label><input type="checkbox" required autocomplete="off">I agree to one WhatsApp welcome on the verified owner phone. Reply STOP to pause pilot messages.</label>
+<button disabled>Register test guest</button>
+</form>
+<p role="status" aria-live="polite">Scan the private QR code to begin.</p>
+<footer>Brewdesk by Vamora &middot; Test only</footer>
+</main><script type="module">
+const form=document.querySelector('form'),box=form.querySelector('input'),button=form.querySelector('button'),note=document.querySelector('[role=status]')
+const ticket=location.hash.slice(1)
+if(top===self&&/^[0-9a-f]{48}$/.test(ticket)){
+ history.replaceState(null,'',location.pathname)
+ form.hidden=false
+ box.checked=false
+ note.textContent='Your PC can stay off during this test.'
+ box.onchange=()=>button.disabled=!box.checked
+ let used=false
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(used||!box.checked)return
+  used=true
+  form.hidden=true
+  note.textContent='Registering...'
+  try{
+   const r=await fetch('https://ctuwtbngutxebfgicemo.supabase.co/rest/v1/rpc/bd_owner_register',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+    headers:{apikey:'sb_publishable_7pqzj2URqZN3DtjwUKB_bA_E44ufioz','Content-Type':'application/json'},body:JSON.stringify({ticket,opt_in:true})})
+   if(!r.ok)throw Error()
+   note.textContent=await r.json()===true?'Registered. Your WhatsApp welcome is scheduled. Allow a few minutes for delivery.':'Registration unavailable. The invitation may be expired, paused or already used.'
+  }catch{note.textContent='Unable to confirm registration. Check pilot status before trying again.'}
+ }
+}
+</script></body></html>
