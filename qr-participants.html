@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://ctuwtbngutxebfgicemo.supabase.co; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Private registration | Brewdesk by Vamora</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183c32;background:#f3efe6;font:17px/1.55 system-ui;display:grid;min-height:100svh;place-items:center;padding:16px}
+main{background:#fffdfa;max-width:440px;padding:clamp(22px,6vw,38px);border:1px solid #dedbce;border-radius:24px;box-shadow:0 14px 46px #183c3210}
+small{font-weight:700;color:#7a4828;letter-spacing:.12em;font-size:12px}
+h1{font:normal 38px/1.1 Georgia;margin:24px 0 12px}
+label{display:flex;gap:12px;background:#eff3eb;padding:16px;border-radius:14px;font-size:16px}
+input{width:22px;height:22px;flex:none;accent-color:#164837;margin:2px 0}
+button{width:100%;padding:16px;border:0;border-radius:12px;font:bold 16px system-ui;color:white;background:#164837;margin-top:22px}
+button:disabled{opacity:.55}footer{font-size:14px;border-top:1px solid #e7e1d8;padding-top:18px;margin-top:24px}
+select{font:inherit;padding:10px;background:white;border:1px solid #a8b5ae;border-radius:10px}fieldset{border:0;margin:0 0 20px;padding:0}legend{margin-bottom:8px}main{max-width:500px;width:100%}label.field{display:block;padding:0;background:none;font-size:15px;margin-bottom:16px}input:not([type=checkbox]){width:100%;height:auto;padding:12px;border:1px solid #a8b5ae;border-radius:10px;font:inherit;margin-top:6px}label{margin-bottom:12px}fieldset{margin-bottom:16px}a,summary{color:#245a43}details{margin-top:20px}h1{font-size:34px}p{font-size:16px}button{margin-top:8px}output{display:block;overflow-wrap:anywhere;font:600 16px monospace}summary{cursor:pointer}select{font-size:16px}</style></head><body><main>
+<small>BREWDESK &nbsp; / &nbsp; PRIVATE PILOT</small>
+<h1>Join the test café</h1>
+<p>Main branch · Invitation only · Ages 18+</p>
+<p>Help test café reminders. Only the café owner receives WhatsApp tests. You won’t receive messages or be signed up for marketing.</p>
+<form hidden autocomplete="off">
+<label class="field">Your first name<input required maxlength="60" id="first" autocomplete="off"></label>
+<label class="field">Your Indian mobile number<input required inputmode="tel" type="tel" id="phone" maxlength="20" placeholder="+91" autocomplete="off"></label>
+<fieldset><legend>Birthday (optional, no year)</legend>
+<select aria-label="Birthday month"><option value="">Month</option></select>
+<select aria-label="Birthday day"><option value="">Day</option></select></fieldset>
+<p>Your phone number helps prevent repeat signups. Your browser encrypts your name and number for import into the owner’s CRM. Supabase stores the encrypted copy until import or withdrawal, plus a duplicate check, consent, optional birthday and scheduling information. The owner can read your record on their paired PC.</p>
+<label><input id="adult" type="checkbox" required> I’m 18 or older and these are my own details.</label>
+<label><input id="consent" type="checkbox" required> I agree to this registration and the use of these details for owner-only automation tests.</label>
+<p>Save your private withdrawal code before joining. You can use it on this page to stop future tests. For record removal, contact the owner who invited you.</p>
+<output id="secret"></output>
+<button disabled>Join the pilot</button>
+</form>
+<p role="status" aria-live="polite">Scan the private participant QR to register.</p>
+<details><summary>Withdraw from the pilot</summary>
+<label class="field">Your original withdrawal code<input id="code" autocomplete="off" maxlength="32" spellcheck="false"></label>
+<button type="button" id="leave">Stop future tests</button><p aria-live="polite" id="result"></p>
+</details>
+<footer>Vamora · <a href="/brewdesk/privacy" target="_blank" rel="noreferrer">Brewdesk privacy notice</a></footer>
+</main><script>
+const $=id=>document.getElementById(id)
+const form=document.querySelector('form'),note=document.querySelector('[role=status]'),btn=form.querySelector('button')
+const [month,day]=form.querySelectorAll('select')
+const ticket=location.hash.slice(1)
+history.replaceState(null,'',location.pathname)
+const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
+const bytes=v=>new TextEncoder().encode(v)
+const digest=async v=>hex(await crypto.subtle.digest('SHA-256',bytes(v)))
+async function rpc(op,payload){
+ const res=await fetch('https://ctuwtbngutxebfgicemo.supabase.co/rest/v1/rpc/'+op,{method:'POST',redirect:'error',credentials:'omit',cache:'no-store',
+  headers:{apikey:'sb_publishable_7pqzj2URqZN3DtjwUKB_bA_E44ufioz','Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(18000)})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+$('leave').onclick=async()=>{
+ const code=$('code').value.trim().toLowerCase()
+ if(!/^[a-f0-9]{32}$/.test(code)){$('result').textContent='Enter the 32-character code.';return}
+ $('leave').disabled=true
+ try{
+  const ok=await rpc('bd_participant_leave',{code})
+  $('result').textContent=ok?'Future tests for this registration have stopped.':'Check the original code or contact the owner.'
+  $('code').value=''
+ }catch{$('result').textContent='Unable to confirm withdrawal. Contact the owner.'}
+ $('leave').disabled=false
+}
+async function start(){
+ if(top!==self||!/^[a-f0-9]{48}$/.test(ticket))return
+ const pub=await rpc('bd_contact_key',{ticket})
+ if(!pub)throw Error()
+ const key=await crypto.subtle.importKey('spki',Uint8Array.from(atob(pub),v=>v.charCodeAt(0)),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt'])
+ const code=hex(crypto.getRandomValues(new Uint8Array(16)))
+ $('secret').textContent=code
+ const pad=i=>String(i).padStart(2,'0')
+ for(let i=1;i<=12;i++)month.add(new Option(new Date(2000,i-1,1).toLocaleString('en',{month:'long'}),pad(i)))
+ const ready=()=>btn.disabled=!$('adult').checked||!$('consent').checked||!!month.value!==!!day.value
+ month.onchange=()=>{
+  day.options.length=1
+  if(month.value)for(let i=1;i<=new Date(2000,Number(month.value),0).getDate();i++)day.add(new Option(i,pad(i)))
+  ready()
+ }
+ day.onchange=$('adult').onchange=$('consent').onchange=ready
+ form.reset()
+ form.hidden=false
+ note.textContent=''
+ let busy=false
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(busy||btn.disabled||!$('adult').checked||!$('consent').checked)return
+  const name=$('first').value.trim().normalize('NFC')
+  const phone=$('phone').value.replace(/[\s().-]/g,'').replace(/^(?:\+?91|0)(?=[6-9]\d{9}$)/,'')
+  if(!/^[\p{L}\p{M} .’'-]{1,60}$/u.test(name)||!/[\p{L}]/u.test(name)){note.textContent='Enter a first name using letters.';return}
+  if(!/^[6-9]\d{9}$/.test(phone)){note.textContent='Enter a 10-digit Indian mobile number.';return}
+  busy=true;btn.disabled=true
+  note.textContent='Submitting…'
+  try{
+   const birthday_day=month.value?month.value+'-'+day.value:null
+   const encrypted=await crypto.subtle.encrypt({name:'RSA-OAEP'},key,bytes(JSON.stringify({name,phone,day:birthday_day})))
+   const ok=await rpc('bd_participant_signup',{ticket,contact_key:pub,tag:(await digest(ticket+':phone:'+phone)).slice(0,32),
+    envelope:btoa(String.fromCharCode(...new Uint8Array(encrypted))),birthday_day,withdrawal_digest:await digest(code),adult:true,opt_in:true,notice:'adult-v1'})
+   if(!ok)throw Error()
+   form.reset();form.hidden=true
+   note.textContent='Request received. Repeat entries do not replace existing registrations. Keep the code from your first registration.'
+   note.after($('secret'))
+  }catch{note.textContent='Could not confirm registration. Keep your code and check with the owner before submitting again.'}
+ }
+}
+start().catch(()=>{note.textContent='Registration unavailable. Check with the owner.'})
+</script></body></html>
