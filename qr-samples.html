@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src https://ctuwtbngutxebfgicemo.supabase.co; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Test cafe signup | Brewdesk by Vamora</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183c32;background:#f3efe6;font:17px/1.55 system-ui;display:grid;min-height:100svh;place-items:center;padding:16px}
+main{background:#fffdfa;max-width:440px;padding:clamp(22px,6vw,38px);border:1px solid #dedbce;border-radius:24px;box-shadow:0 14px 46px #183c3210}
+small{font-weight:700;color:#7a4828;letter-spacing:.12em;font-size:12px}
+h1{font:normal 38px/1.1 Georgia;margin:24px 0 12px}
+label{display:flex;gap:12px;background:#eff3eb;padding:16px;border-radius:14px;font-size:16px}
+input{width:22px;height:22px;flex:none;accent-color:#164837;margin:2px 0}
+button{width:100%;padding:16px;border:0;border-radius:12px;font:bold 16px system-ui;color:white;background:#164837;margin-top:22px}
+button:disabled{opacity:.55}footer{font-size:14px;border-top:1px solid #e7e1d8;padding-top:18px;margin-top:24px}
+select{font:inherit;padding:10px;background:white;border:1px solid #a8b5ae;border-radius:10px}fieldset{border:0;margin:0 0 20px;padding:0}legend{margin-bottom:8px}</style></head><body><main>
+<small>BREWDESK &nbsp; / &nbsp; PRIVATE TEST</small>
+<h1>Join the test café</h1>
+<p>Each registration creates a new sample guest at the Main branch. Brewdesk assigns a test name and number. Use fictional details only.</p>
+<form hidden>
+<fieldset><legend>Sample birthday (optional)</legend>
+<select aria-label="Birthday month"><option value="">Month</option></select>
+<select aria-label="Birthday day"><option value="">Day</option></select></fieldset>
+<label><input type="checkbox" required> I agree to store this sample in the test café and trigger WhatsApp tests to the verified owner only.</label>
+<button disabled>Register sample guest</button>
+</form>
+<p role="status" aria-live="polite">Scan the current private QR in Brewdesk.</p>
+<footer>Vamora · No customer messages or real contact details.</footer>
+</main><script>
+const ticket=location.hash.slice(1)
+const form=document.querySelector('form'),box=form.querySelector('input'),btn=form.querySelector('button'),note=document.querySelector('[role=status]')
+const [month,day]=form.querySelectorAll('select')
+if(top===self&&/^[a-f0-9]{48}$/.test(ticket)){
+ history.replaceState(null,'',location.pathname)
+ const pad=i=>String(i).padStart(2,'0')
+ for(let i=1;i<=12;i++)month.add(new Option(new Date(2000,i-1,1).toLocaleString('en',{month:'long'}),pad(i)))
+ const ready=()=>btn.disabled=!box.checked||!!month.value!==!!day.value
+ month.onchange=()=>{
+  day.options.length=1
+  if(month.value)for(let i=1;i<=new Date(2000,Number(month.value),0).getDate();i++)day.add(new Option(i,pad(i)))
+  ready()
+ }
+ day.onchange=box.onchange=ready
+ form.reset()
+ form.hidden=false
+ note.textContent=''
+ let busy=false
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  if(busy||btn.disabled||!box.checked)return
+  busy=true
+  form.hidden=true
+  note.textContent='Registering…'
+  const request_id=crypto.randomUUID().replaceAll('-','')
+  try{
+   const res=await fetch('https://ctuwtbngutxebfgicemo.supabase.co/rest/v1/rpc/bd_sample_signup',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),
+    headers:{apikey:'sb_publishable_7pqzj2URqZN3DtjwUKB_bA_E44ufioz','Content-Type':'application/json'},
+    body:JSON.stringify({ticket,request_id,sample_day:month.value?month.value+'-'+day.value:null,opt_in:true})})
+   if(!res.ok)throw Error()
+   const d=await res.json()
+   if(!d){note.textContent='Registration unavailable. Check the QR, cloud status and consent settings.';return}
+   if(d.duplicate){note.textContent='Already registered.';return}
+   note.textContent='Sample guest '+d.number+' registered. '+(d.scheduled?'Owner welcome scheduled.':'No message scheduled. Check the daily limit or licence.')
+  }catch{note.textContent='Could not confirm signup. Check Brewdesk before registering again.'}
+ }
+}
+</script></body></html>
