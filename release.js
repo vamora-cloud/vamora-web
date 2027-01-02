@@ -2,7 +2,7 @@
   const subject = document.querySelector('#contact-form select[name="subject"]');
   if (subject) { const option = document.createElement('option'); option.value = 'Brewdesk enquiry'; option.textContent = 'Brewdesk enquiry'; subject.appendChild(option); }
   const base = 'https://ursniicqtohkwnmqegdf.supabase.co/storage/v1/object/public/brewdesk-releases/';
-  const fallback = { version: '0.3.13', size: 40552960, sha256: '', notes: [], fallback: true };
+  const fallback = { version: '0.3.14', size: 39381504, sha256: '', notes: [], fallback: true };
   const render = release => {
     document.querySelectorAll('.brew-download').forEach(a => { a.href = `${base}Brewdesk-${release.version}.exe`; });
     document.querySelectorAll('[data-release-version]').forEach(el => { el.textContent = `VERSION ${release.version}${release.fallback ? ' · FALLBACK' : ' · MANIFEST UNVERIFIED'}`; });
